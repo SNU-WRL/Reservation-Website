@@ -24,6 +24,7 @@
   --line: #e4e7ec;
   --line-faint: #f0f2f5;
   --line-strong: #cfd4dc;
+  --grid-major: #a3acba;
   --brand: #183b8c;
   --brand-hover: #12306f;
   --brand-soft: #eaf0fb;
@@ -1758,9 +1759,14 @@ tr[data-selected='true'] td {
   white-space: nowrap;
 }
 
+/* A clear line between dates; the track fills the row so hour lines run through (Q-29 feedback). */
 .week-row {
-  padding: 5px 0;
-  border-top: 1px solid var(--line-faint);
+  align-items: stretch;
+  border-top: 1px solid var(--grid-major);
+}
+
+.week-row:last-of-type {
+  border-bottom: 1px solid var(--grid-major);
 }
 
 .week-row[data-today] {
@@ -1769,6 +1775,7 @@ tr[data-selected='true'] td {
 }
 
 button.week-day {
+  align-self: center;
   justify-content: flex-start;
   gap: 6px;
   min-height: 0;
@@ -1797,20 +1804,31 @@ button.week-day:hover {
   color: var(--sat);
 }
 
-/* One thin line per piece of equipment, hour lines behind (--lanes, --lane, --bar set by the view). */
+/* One thin line per piece of equipment, a 6px gap between categories, hour lines behind
+   (--lanes, --groups, --lane, --group, --bar set by the view). */
 .week-track {
+  /* Line pitch, bar height, extra gap between categories, room above and below (Q-29 feedback:
+     every piece of equipment shown, so thinner lines keep a date row short). */
+  --pitch: 8px;
+  --bar-h: 6px;
+  --group-gap: 6px;
+  --pad: 5px;
+
   position: relative;
-  height: calc(var(--lanes, 1) * 11px - 3px);
+  height: calc(
+    var(--lanes, 1) * var(--pitch) - (var(--pitch) - var(--bar-h)) + (var(--groups, 1) - 1) *
+      var(--group-gap) + 2 * var(--pad)
+  );
   background-image: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / 24));
   cursor: pointer;
 }
 
 .week-bar {
   position: absolute;
-  top: calc(var(--lane, 0) * 11px);
+  top: calc(var(--pad) + var(--lane, 0) * var(--pitch) + var(--group, 0) * var(--group-gap));
   min-width: 3px;
-  height: 8px;
-  border-radius: 4px;
+  height: var(--bar-h);
+  border-radius: 3px;
   background-color: var(--bar, var(--brand));
 }
 
@@ -1824,10 +1842,25 @@ button.week-day:hover {
   box-shadow: inset 0 0 0 1px var(--bar, var(--ev-maint-line));
 }
 
+/* Thin dashed line between categories, in the middle of the gap between their lines, unlike the
+   solid line between dates. */
+.week-group-line {
+  position: absolute;
+  top: calc(
+    var(--pad) + var(--lane, 0) * var(--pitch) + var(--group, 0) * var(--group-gap) -
+      (var(--group-gap) + var(--pitch) - var(--bar-h) + 1px) / 2
+  );
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: repeating-linear-gradient(to right, var(--line-strong) 0 4px, transparent 4px 8px);
+  pointer-events: none;
+}
+
 .week-now {
   position: absolute;
-  top: -5px;
-  bottom: -5px;
+  top: 0;
+  bottom: 0;
   width: 2px;
   background: var(--now);
 }
@@ -1875,8 +1908,8 @@ button.month-day {
   align-items: flex-start;
   justify-content: flex-start;
   gap: 6px;
-  min-height: 72px;
-  padding: 6px 8px;
+  min-height: 96px;
+  padding: 7px 8px 9px;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--surface);
@@ -1902,16 +1935,67 @@ button.month-day:hover {
   border: 2px solid var(--brand);
 }
 
-.month-dots {
+/* One line of marks per category (Q-29 feedback). */
+.month-marks {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-self: stretch;
   gap: 4px;
 }
 
+.month-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 12px;
+}
+
 .month-dot {
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
+}
+
+/* Equipment colour (--mark) in its category's shape (Q-29 feedback): month cells and the legend. */
+.range-mark {
+  flex: none;
+  display: inline-block;
+  background-color: var(--mark, var(--brand));
+}
+
+.range-mark[data-shape='circle'],
+.range-mark[data-shape='ring'] {
   border-radius: 50%;
+}
+
+.range-mark[data-shape='square'],
+.range-mark[data-shape='box'] {
+  border-radius: 2px;
+}
+
+.range-mark[data-shape='triangle'] {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.range-mark[data-shape='diamond'] {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+/* Clipped shapes cover less area; a little larger so they weigh the same as circles and squares. */
+.range-mark[data-shape='triangle'],
+.range-mark[data-shape='diamond'] {
+  transform: scale(1.2);
+}
+
+.range-mark[data-shape='ring'],
+.range-mark[data-shape='box'] {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--mark, var(--brand));
+}
+
+.legend-mark {
+  width: 12px;
+  height: 12px;
 }
 
 @media (max-width: 720px) {
@@ -1934,13 +2018,18 @@ button.month-day:hover {
   }
 
   button.month-day {
-    min-height: 54px;
-    padding: 4px 5px;
+    min-height: 70px;
+    padding: 4px 5px 6px;
+  }
+
+  .month-dots {
+    gap: 2px;
+    min-height: 9px;
   }
 
   .month-dot {
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
   }
 }
 
@@ -2470,6 +2559,40 @@ button.month-day:hover {
   color: var(--fg-soft);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+}
+
+/* One row per category; the first (Measurement in the lab) on its own line, the others below it
+   with wide gaps between them (Q-29 feedback). */
+.range-legend-box {
+  flex-basis: 100%;
+}
+
+.range-legend {
+  gap: 2px 40px;
+}
+
+.range-legend li.range-legend-row {
+  flex-wrap: wrap;
+  gap: 0 14px;
+  min-height: 26px;
+  white-space: normal;
+}
+
+.range-legend li.range-legend-row:first-child {
+  flex-basis: 100%;
+}
+
+.range-legend-group {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.range-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   white-space: nowrap;
 }
 
